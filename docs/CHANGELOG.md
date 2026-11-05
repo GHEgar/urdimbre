@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado con
 [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Agregado
+
+- `urdimbre/cql`: `toAtlasFilter(cql, { idField })` traduce el CQL que arman el compositor y tamiz al
+  filtro JSON de Atlas: comparaciones, `LIKE`/`ILIKE`, `IN`, `BETWEEN`, `IS [NOT] NULL`, `AND`/`OR`/`NOT`,
+  `INCLUDE`/`EXCLUDE` (devuelve `null` o `false`) y `BBOX` en EPSG:4326 o EPSG:3857 como polígono
+  geográfico. Lo que Atlas no expresa (funciones, `DWITHIN`, comparar dos campos) lanza
+  `CqlTranslationError`.
+
 ## [0.7.0] - 2026-10-27
 
 ### Agregado
