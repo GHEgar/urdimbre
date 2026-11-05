@@ -70,6 +70,11 @@ describe('defineCatalog', () => {
         expect(errorOf({ layers: [{ id: 'a', kind: 'geojson' }] }).path).toBe('layers[0].data');
         expect(errorOf({ layers: [{ id: 'a', kind: 'pmtiles', tiles: { url: 'p.pmtiles' }, data: {} }] }).path).toBe('layers[0].data');
         expect(errorOf({ layers: [{ id: 'a', kind: 'geojson', data: {}, minZoom: 10, maxZoom: 4 }] }).path).toBe('layers[0].minZoom');
+        expect(errorOf({ layers: [{ id: 'a', kind: 'xyz', tiles: { url: 'https://t/{z}/{x}/{y}.png', minZoom: 12, maxZoom: 10 } }] }).path).toBe('layers[0].tiles.minZoom');
+        expect(defineCatalog({ layers: [{ id: 'a', kind: 'xyz', tiles: { url: 'https://t/{z}/{x}/{y}.png', minZoom: 10, maxZoom: 15 } }] }).get('a')?.tiles).toEqual({ url: 'https://t/{z}/{x}/{y}.png', minZoom: 10, maxZoom: 15 });
+        expect(defineCatalog({ layers: [{ id: 'a', kind: 'xyz', tiles: { url: 'https://t/{z}/{x}/{y}.png', encoding: 'terrarium' } }] }).get('a')?.tiles?.encoding).toBe('terrarium');
+        expect(errorOf({ layers: [{ id: 'a', kind: 'xyz', tiles: { url: 'https://t/{z}/{x}/{y}.png', encoding: 'png' } }] }).path).toBe('layers[0].tiles.encoding');
+        expect(errorOf({ layers: [{ id: 'a', kind: 'vector-tiles', tiles: { url: 'https://t/{z}/{x}/{y}.pbf', encoding: 'terrarium' } }] }).path).toBe('layers[0].tiles.encoding');
         expect(errorOf({ layers: [{ id: 'a', kind: 'geojson', data: {}, bbox: [10, 0, 0, 10] }] }).path).toBe('layers[0].bbox');
     });
 

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createArbiter } from '../src/arbiter/index.js';
 import { createLayerState, defineCatalog, describeState } from '../src/catalog/index.js';
 import { bindArbiter, bindMapLibre } from '../src/maplibre/index.js';
+import { defaultTemplates, opacityPaint, sourceSpec } from '../src/maplibre/specs.js';
 import type { MapLibreMapLike } from '../src/maplibre/index.js';
 import { query } from './helpers.js';
 import { catalogInput } from './layers.js';
@@ -192,3 +193,24 @@ describe('bindArbiter for MapLibre', () => {
         expect(click).toHaveBeenCalledOnce();
     });
 });
+
+describe('sourceSpec', () => {
+    it('carries the tile zoom range so MapLibre overzooms the last level', () => {
+        expect(sourceSpec({ type: 'xyz', url: 'pmtiles:///datos/a.pmtiles/{z}/{x}/{y}', minZoom: 10, maxZoom: 15 })).toEqual({
+            type: 'raster', tiles: ['pmtiles:///datos/a.pmtiles/{z}/{x}/{y}'], tileSize: 256, minzoom: 10, maxzoom: 15,
+        });
+        expect(sourceSpec({ type: 'vector-tiles', url: 'https://t/{z}/{x}/{y}.pbf', maxZoom: 14 })).toEqual({ type: 'vector', tiles: ['https://t/{z}/{x}/{y}.pbf'], maxzoom: 14 });
+        expect(sourceSpec({ type: 'xyz', url: 'https://t/{z}/{x}/{y}.png' })).toEqual({ type: 'raster', tiles: ['https://t/{z}/{x}/{y}.png'], tileSize: 256 });
+    });
+
+    it('turns an xyz source with an encoding into raster-dem drawn as hillshade', () => {
+        expect(sourceSpec({ type: 'xyz', url: 'https://dem/{z}/{x}/{y}.png', encoding: 'terrarium', maxZoom: 12 })).toEqual({
+            type: 'raster-dem', tiles: ['https://dem/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 12,
+        });
+        const dem = defineCatalog({ layers: [{ id: 'sombra', kind: 'xyz', tiles: { url: 'https://dem/{z}/{x}/{y}.png', encoding: 'terrarium' }, opacity: 0.6 }] });
+        const descripciones = describeState(dem, createLayerState(dem, { active: ['sombra'] })).getDescriptions();
+        expect(descripciones.map(defaultTemplates)).toEqual([[{ type: 'hillshade' }]]);
+        expect(opacityPaint({ type: 'hillshade' }, 0.6)).toEqual({ 'hillshade-exaggeration': 0.6 });
+    });
+});
+

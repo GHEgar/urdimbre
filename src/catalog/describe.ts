@@ -2,12 +2,17 @@ import { canonicalParams, canonicalUrl } from '../ogc/canonical.js';
 import { getFeatureParams } from '../ogc/wfs.js';
 import { fnv1a, stableJson } from '../shared/hash.js';
 import type { LayerStateSnapshot } from './state.js';
-import type { Catalog, CrossOrigin, GeometryType, LayerDef, LayerKind } from './types.js';
+import type { Catalog, CrossOrigin, DemEncoding, GeometryType, LayerDef, LayerKind } from './types.js';
 import { compact } from './validate.js';
 
 interface SourceBase {
     attribution?: string;
     crossOrigin?: CrossOrigin;
+}
+
+interface TileRange {
+    minZoom?: number;
+    maxZoom?: number;
 }
 
 export interface WmsTilesSource extends SourceBase {
@@ -23,13 +28,13 @@ export interface WmsImageSource extends SourceBase {
     params: Readonly<Record<string, string>>;
 }
 
-export interface VectorTilesSource extends SourceBase {
+export interface VectorTilesSource extends SourceBase, TileRange {
     type: 'vector-tiles';
     url: string;
     sourceLayer?: string;
 }
 
-export interface PmtilesSource extends SourceBase {
+export interface PmtilesSource extends SourceBase, TileRange {
     type: 'pmtiles';
     url: string;
     sourceLayer?: string;
@@ -41,9 +46,10 @@ export interface GeoJsonSource extends SourceBase {
     data?: unknown;
 }
 
-export interface XyzSource extends SourceBase {
+export interface XyzSource extends SourceBase, TileRange {
     type: 'xyz';
     url: string;
+    encoding?: DemEncoding;
 }
 
 export type LayerSource = WmsTilesSource | WmsImageSource | VectorTilesSource | PmtilesSource | GeoJsonSource | XyzSource;
@@ -124,6 +130,9 @@ const tileSource = (layer: LayerDef): { source: LayerSource; key: string } => {
         type,
         url: tiles.url,
         sourceLayer: type === 'xyz' ? undefined : tiles.sourceLayer,
+        minZoom: tiles.minZoom,
+        maxZoom: tiles.maxZoom,
+        encoding: type === 'xyz' ? tiles.encoding : undefined,
         attribution: layer.attribution,
         crossOrigin: layer.crossOrigin,
     });

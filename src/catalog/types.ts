@@ -28,7 +28,12 @@ export interface WfsDef {
 export interface TilesDef {
     url: string;
     sourceLayer?: string;
+    minZoom?: number;
+    maxZoom?: number;
+    encoding?: DemEncoding;
 }
+
+export type DemEncoding = 'terrarium' | 'mapbox';
 
 export interface DimensionDef {
     default?: string;

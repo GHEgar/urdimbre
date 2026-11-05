@@ -1,5 +1,5 @@
 import type { Extent } from '../ogc/types.js';
-import type { CrossOrigin, DimensionDef, GeometryType, LayerCapability, LayerDef, LayerKind, TilesDef, WfsDef, WmsDef } from './types.js';
+import type { CrossOrigin, DemEncoding, DimensionDef, GeometryType, LayerCapability, LayerDef, LayerKind, TilesDef, WfsDef, WmsDef } from './types.js';
 
 export class CatalogError extends Error {
     readonly path: string;
@@ -12,6 +12,8 @@ export class CatalogError extends Error {
 }
 
 type Raw = Record<string, unknown>;
+
+const DEM_ENCODINGS: readonly DemEncoding[] = ['terrarium', 'mapbox'];
 
 export const LAYER_KINDS: readonly LayerKind[] = ['wms', 'vector-tiles', 'pmtiles', 'geojson', 'xyz'];
 const CAPABILITIES: readonly LayerCapability[] = ['time', 'table', 'hexbin', '3d', 'identify'];
@@ -120,8 +122,17 @@ const wfs = (value: unknown, path: string): WfsDef => {
 };
 
 const tiles = (value: unknown, path: string): TilesDef => {
-    const raw = record(value, path, ['url', 'sourceLayer']);
-    return compact<TilesDef>({ url: text(raw.url, `${path}.url`, true), sourceLayer: text(raw.sourceLayer, `${path}.sourceLayer`) });
+    const raw = record(value, path, ['url', 'sourceLayer', 'minZoom', 'maxZoom', 'encoding']);
+    if (raw.encoding !== undefined && !DEM_ENCODINGS.includes(raw.encoding as DemEncoding)) fail(`${path}.encoding`, `must be one of ${DEM_ENCODINGS.join(', ')}`);
+    const def = compact<TilesDef>({
+        url: text(raw.url, `${path}.url`, true),
+        sourceLayer: text(raw.sourceLayer, `${path}.sourceLayer`),
+        minZoom: zoom(raw.minZoom, `${path}.minZoom`),
+        maxZoom: zoom(raw.maxZoom, `${path}.maxZoom`),
+        encoding: raw.encoding as DemEncoding | undefined,
+    });
+    if (def.minZoom !== undefined && def.maxZoom !== undefined && def.minZoom > def.maxZoom) fail(`${path}.minZoom`, 'is above maxZoom');
+    return def;
 };
 
 const dimensions = (value: unknown, path: string): Record<string, DimensionDef> | undefined => {
@@ -155,6 +166,7 @@ const checkKind = (layer: LayerDef, path: string): void => {
     else if (service !== 'data' && layer[service] === undefined) fail(`${path}.${service}`, `is required for kind ${layer.kind}`);
     if (layer.geometryType !== undefined && (layer.kind === 'wms' || layer.kind === 'xyz')) fail(`${path}.geometryType`, `does not fit kind ${layer.kind}`);
     if (layer.kind === 'xyz' && !/\{z\}/.test(layer.tiles?.url ?? '')) fail(`${path}.tiles.url`, 'needs {z}, {x} and {y} for kind xyz');
+    if (layer.tiles?.encoding && layer.kind !== 'xyz') fail(`${path}.tiles.encoding`, 'only applies to kind xyz');
     if (layer.minZoom !== undefined && layer.maxZoom !== undefined && layer.minZoom > layer.maxZoom) fail(`${path}.minZoom`, 'is above maxZoom');
 };
 

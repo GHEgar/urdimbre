@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado con
 [SemVer](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-10-27
+
+### Agregado
+
+- `tiles.minZoom` y `tiles.maxZoom` en las capas `xyz`, `vector-tiles` y `pmtiles`: el rango de zoom con datos.
+  `sourceSpec` los lleva a `minzoom` y `maxzoom` de la fuente de MapLibre, que así amplía la última tesela en
+  lugar de pedir zooms que no existen.
+- `tiles.encoding` (`terrarium` o `mapbox`) en capas `xyz`: la fuente se vuelve `raster-dem` y se dibuja por
+  omisión como `hillshade`, con la opacidad aplicada a `hillshade-exaggeration`. OpenLayers no la dibuja.
+
 ## [0.6.1] - 2026-10-20
 
 ### Agregado

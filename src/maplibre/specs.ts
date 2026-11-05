@@ -14,6 +14,7 @@ const OPACITY: Record<string, readonly string[]> = {
     'symbol': ['icon-opacity', 'text-opacity'],
     'fill-extrusion': ['fill-extrusion-opacity'],
     'heatmap': ['heatmap-opacity'],
+    'hillshade': ['hillshade-exaggeration'],
 };
 
 export const isRaster = (source: LayerSource): boolean => source.type === 'wms-tiles' || source.type === 'wms-image' || source.type === 'xyz';
@@ -44,16 +45,23 @@ export const tileUrls = (source: LayerSource, baseUrl?: string): string[] | null
 export const sourceData = (source: Extract<LayerSource, { type: 'geojson' }>, baseUrl?: string): unknown =>
     source.data ?? resolveUrl(source.url as string, baseUrl);
 
+const tileRange = (source: LayerSource): { minzoom?: number; maxzoom?: number } => ({
+    ...('minZoom' in source && source.minZoom !== undefined ? { minzoom: source.minZoom } : {}),
+    ...('maxZoom' in source && source.maxZoom !== undefined ? { maxzoom: source.maxZoom } : {}),
+});
+
 export const sourceSpec = (source: LayerSource, baseUrl?: string): SourceSpecification => {
     const attribution = source.attribution === undefined ? {} : { attribution: source.attribution };
     switch (source.type) {
         case 'wms-tiles':
         case 'wms-image':
-        case 'xyz':
             return { type: 'raster', tiles: tileUrls(source, baseUrl) as string[], tileSize: source.type === 'wms-tiles' ? source.tileSize : 256, ...attribution };
+        case 'xyz':
+            if (source.encoding) return { type: 'raster-dem', tiles: tileUrls(source, baseUrl) as string[], tileSize: 256, encoding: source.encoding, ...tileRange(source), ...attribution };
+            return { type: 'raster', tiles: tileUrls(source, baseUrl) as string[], tileSize: 256, ...tileRange(source), ...attribution };
         case 'vector-tiles': {
             const tiles = tileUrls(source, baseUrl);
-            return tiles ? { type: 'vector', tiles, ...attribution } : { type: 'vector', url: resolveUrl(source.url, baseUrl), ...attribution };
+            return tiles ? { type: 'vector', tiles, ...tileRange(source), ...attribution } : { type: 'vector', url: resolveUrl(source.url, baseUrl), ...attribution };
         }
         case 'pmtiles':
             return { type: 'vector', url: source.url.startsWith('pmtiles://') ? source.url : `pmtiles://${resolveUrl(source.url, baseUrl)}`, ...attribution };
@@ -77,6 +85,7 @@ export const opacityPaint = (template: LayerTemplate, opacity: number): Record<s
 const GEOMETRY_TEMPLATES: Record<NonNullable<LayerDescription['geometryType']>, string> = { point: 'circle', line: 'line', polygon: 'fill' };
 
 export const defaultTemplates = (description: LayerDescription): LayerTemplate[] => {
+    if (description.source.type === 'xyz' && description.source.encoding) return [{ type: 'hillshade' }] as LayerTemplate[];
     if (isRaster(description.source)) return [{ type: 'raster' }] as LayerTemplate[];
     return [{ type: description.geometryType ? GEOMETRY_TEMPLATES[description.geometryType] : 'line' }] as LayerTemplate[];
 };

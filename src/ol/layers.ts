@@ -42,7 +42,7 @@ export const createDefaultLayer = (map: OlMap, description: LayerDescription): B
         case 'wms-image':
             return new ImageLayer({ source: new ImageWMS({ ...common(source), url: source.url, params: { ...source.params }, ratio: 1, hidpi: false }) });
         case 'xyz':
-            return new TileLayer({ source: new XYZ({ ...common(source), url: source.url }) });
+            return source.encoding ? null : new TileLayer({ source: new XYZ({ ...common(source), url: source.url }) });
         case 'vector-tiles': {
             const options = source.attribution === undefined ? {} : { attributions: source.attribution };
             return new VectorTileLayer({ source: new VectorTileSource({ ...options, url: source.url, format: new MVT() }) });
