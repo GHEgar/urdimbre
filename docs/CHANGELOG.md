@@ -13,8 +13,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   geográfico. Lo que Atlas no expresa (funciones, `DWITHIN`, comparar dos campos) lanza
   `CqlTranslationError`.
 - `urdimbre/identify`: `atlasIdentify({ resolve, fetch, headers, limit })` devuelve un `IdentifyQuery` que
-  pide a `items` de Atlas el `bbox` del clic (tolerancia × resolución, de EPSG:3857 o 4326 a lon/lat).
-  `resolve` da `{ url, dataset }` por capa y `undefined` para las que no son de Atlas.
+  pide a `items` de Atlas una caja alrededor del lon/lat del clic, de tolerancia × resolución en el CRS del
+  punto (EPSG:3857 o 4326). `resolve` da `{ url, dataset }` por capa y `undefined` para las que no son
+  de Atlas.
 
 ## [0.7.0] - 2026-10-27
 

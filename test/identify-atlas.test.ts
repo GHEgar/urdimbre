@@ -16,7 +16,7 @@ const serve = (status = 200) => {
 };
 
 describe('atlasIdentify', () => {
-    it('asks items for the click box in lon/lat', async () => {
+    it('asks items for a box around the lon/lat of the click', async () => {
         const { urls, fetch } = serve();
         const query = atlasIdentify({ resolve: id => (id === 'estados' ? { url: '/atlas/api/v1/', dataset: 'estados' } : null), fetch, headers: () => ({ Authorization: 'Bearer t' }) });
         const features = await query('estados', at([0, 0]), 5);
@@ -24,6 +24,12 @@ describe('atlasIdentify', () => {
         expect(urls[0]).toBe('/atlas/api/v1/datasets/estados/items?bbox=-0.0000898,-0.0000898,0.0000898,0.0000898&limit=11 {"Authorization":"Bearer t"}');
         await query('estados', at([-103, 20], 'EPSG:4326'), 1);
         expect(urls[1]).toContain('bbox=-105,18,-101,22&limit=11');
+        await query('estados', { ...at([-99, 31]), resolution: 4892 }, 5);
+        const caja = new URL(urls[2] as string, 'http://x').searchParams.get('bbox')?.split(',').map(Number) ?? [];
+        expect((caja[0] as number) + (caja[2] as number)).toBeCloseTo(-198, 4);
+        expect(caja[1]).toBeLessThan(31);
+        expect(caja[3]).toBeGreaterThan(31);
+        expect((caja[2] as number) - (caja[0] as number)).toBeCloseTo(0.4394, 3);
     });
 
     it('skips other layers, refuses unknown projections and reports HTTP errors', async () => {

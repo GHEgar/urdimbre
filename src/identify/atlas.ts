@@ -17,6 +17,11 @@ const RADIUS = 6378137;
 const GEOGRAPHIC = new Set(['EPSG:4326', 'CRS:84', 'OGC:CRS84']);
 const MERCATOR = new Set(['EPSG:3857', 'EPSG:900913']);
 
+const toMercator = (lon: number, lat: number): [number, number] => [
+    (lon * Math.PI * RADIUS) / 180,
+    Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * RADIUS,
+];
+
 const toLonLat = (x: number, y: number): [number, number] => [
     (x / RADIUS) * (180 / Math.PI),
     (2 * Math.atan(Math.exp(y / RADIUS)) - Math.PI / 2) * (180 / Math.PI),
@@ -25,9 +30,10 @@ const toLonLat = (x: number, y: number): [number, number] => [
 const clickBox = (at: IdentifyPoint, tolerance: number): [number, number, number, number] | null => {
     const crs = at.crs ?? 'EPSG:3857';
     const half = tolerance * at.resolution;
-    const [x, y] = at.coordinate;
-    if (GEOGRAPHIC.has(crs)) return [x - half, y - half, x + half, y + half];
+    const [lon, lat] = at.coordinate;
+    if (GEOGRAPHIC.has(crs)) return [lon - half, lat - half, lon + half, lat + half];
     if (!MERCATOR.has(crs)) return null;
+    const [x, y] = toMercator(lon, lat);
     return [...toLonLat(x - half, y - half), ...toLonLat(x + half, y + half)];
 };
 
